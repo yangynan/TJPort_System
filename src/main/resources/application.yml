@@ -23,9 +23,6 @@ spring:
       org.springframework.jdbc.core: DEBUG
       org.hibernate: DEBUG
 
-  redis:
-    host: 127.0.0.1
-    port: 6379
 
   redisson:
     config: classpath:redisson.yml
