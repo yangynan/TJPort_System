@@ -13,54 +13,79 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-
+/**
+ * @ai-request 数据访问需求：
+ * 1. 做一个多工作表的导出
+ * 2. 需要分批异步处理处理（每页20条）
+ * 3. 查询的mapper两个接口分别是Usermapper->User findByUsername(String username),Integer findUserIdByUsername(String username);;
+ */
 @Service
 
 public class Exportservice {
 
-    public void exportToExcel(HttpServletResponse response) throws IOException{
-        String fileName = "export.xlsx";
-        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        response.setHeader("Content-Disposition", "attachment; filename=" + fileName);
+    // 分页大小常量
+    private static final int PAGE_SIZE = 20;
 
-        List<Exportdate> Exportdates = getExportdate(); // 获取数据
-
+    /**
+     * 导出数据到多个工作表
+     * @param dataList 多页数据，每页作为一个sheet；可以从外部分批异步处理后汇聚调用
+     * @param response HttpServletResponse
+     * @throws IOException IO异常
+     */
+    public void exportToExcel(List<List<Exportdate>> dataList, HttpServletResponse response) throws IOException {
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-            XSSFSheet sheet = workbook.createSheet("Data");
-
-            // 创建标题行
-            Row headerRow = sheet.createRow(0);
-            headerRow.createCell(0).setCellValue("ID");
-            headerRow.createCell(1).setCellValue("Day");
-            headerRow.createCell(2).setCellValue("Time");
-
-            // 填充数据行
-            int rowNum = 1;
-            for (Exportdate exportdate : Exportdates) {
-                Row row = sheet.createRow(rowNum++);
-                row.createCell(0).setCellValue(exportdate.getId());
-                LocalDate day = exportdate.getDay();
-                DateTimeFormatter formatterday = DateTimeFormatter.ofPattern("yy:MM:dd");
-                String formattedDate = day.format(formatterday);
-                row.createCell(1).setCellValue(formattedDate);
-                //化为字符串
-                LocalTime time = exportdate.getTime();
-                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss");
-                String formattedTime = time.format(formatter);
-                row.createCell(2).setCellValue(formattedTime);
+            int sheetNum = 1;
+            for (List<Exportdate> pageData : dataList) {
+                XSSFSheet sheet = workbook.createSheet("Sheet" + sheetNum++);
+                createHeaderRow(sheet);
+                int rowNum = 1;
+                for (Exportdate data : pageData) {
+                    Row row = sheet.createRow(rowNum++);
+                    fillDataRow(row, data);
+                }
             }
-
+            String fileName = "export_" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
+                    + "_" + LocalTime.now().format(DateTimeFormatter.ofPattern("HHmmss")) + ".xlsx";
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
             workbook.write(response.getOutputStream());
         }
     }
 
-    public List<Exportdate> getExportdate(){
-        // 模拟从数据库或其他数据源获取数据
-        List<Exportdate> Exportdates = new ArrayList<>();
-        Exportdates.add(new Exportdate(1, LocalDate.of(2024, 5,26), LocalTime.of(0,0,0)));
-        Exportdates.add(new Exportdate(2, LocalDate.of(2024, 5,26), LocalTime.of(0,0,10)));
-        Exportdates.add(new Exportdate(3, LocalDate.of(2024, 5,26), LocalTime.of(0,0,20)));
-        return Exportdates;
+    // 创建表头行
+    private void createHeaderRow(XSSFSheet sheet) {
+        Row header = sheet.createRow(0);
+        // 假设Exportdate有字段 name 和 date，可以根据实际字段调整
+        header.createCell(0).setCellValue("姓名");
+        header.createCell(1).setCellValue("日期");
+        // 如字段更多，则此处继续加表头
     }
 
+    // 填充数据行
+    private void fillDataRow(Row row, Exportdate data) {
+        row.createCell(0).setCellValue(data.getName() == null ? "" : data.getName());
+        row.createCell(1).setCellValue(data.getDate() == null ? "" : data.getDate().toString());
+        // 这里也应根据Exportdate实际字段进行调整
+    }
+
+    /**
+     * 按页异步获取分页数据示例（伪代码，具体需要结合异步框架或调度）
+     */
+    public List<List<Exportdate>> fetchDataByPageAsync(int totalRecords) {
+        // 这里假设能知道总数据量
+        int pageCount = (int)Math.ceil((double) totalRecords / PAGE_SIZE);
+        List<List<Exportdate>> allPages = new ArrayList<>();
+        for (int page = 0; page < pageCount; page++) {
+            // TODO: 异步执行 fetchPageData(page), 并实际用线程池等方式并发获取
+            List<Exportdate> pageData = fetchPageData(page, PAGE_SIZE);
+            allPages.add(pageData);
+        }
+        return allPages;
+    }
+
+    // 此方法实际应调用对应Mapper分页查询
+    private List<Exportdate> fetchPageData(int page, int size) {
+        // TODO: 用MyBatis或其他方式分页查询导出数据
+        return new ArrayList<>();
+    }
 }

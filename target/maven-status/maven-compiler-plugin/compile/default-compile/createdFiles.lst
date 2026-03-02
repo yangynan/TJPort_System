@@ -13,8 +13,10 @@ com\tian\tianjava\aop\QueryLogMessage.class
 com\tian\tianjava\entity\RegisterUser.class
 com\tian\tianjava\service\LogService.class
 com\tian\tianjava\configuration\SecurityConfig.class
+com\tian\tianjava\configuration\RabbitMQConfig.class
 com\tian\tianjava\entity\QueryLog.class
 com\tian\tianjava\aop\QueryLogAspect.class
+com\tian\tianjava\aop\LogConsumer.class
 com\tian\tianjava\mapper\QueryLogMapper.class
 com\tian\tianjava\service\Exportservice.class
 com\tian\tianjava\utils\ExportTemplate.class

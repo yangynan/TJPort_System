@@ -105,26 +105,21 @@ public class Userservice {
         if (validationMsg != null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(validationMsg);
         }
-
         // 校验验证码
         EmailCodeEntry entry = emailCodeCache.get(email);
         if (entry == null || entry.isExpired() || !entry.getCode().equals(emailCode)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("邮箱验证码错误或已过期");
         }
-
         // 用户查重
         if (usermapper.findByUsername(username) != null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("注册失败，用户名已存在");
         }
-
         if (usermapper.findByEmail(email) != null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("注册失败，邮箱已注册");
         }
         if (emailCode == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("请输入邮箱验证码");
         }
-
-
         // 注册逻辑
         String hashedPassword = passwordEncoder.encode(password);
         User user = new User();
@@ -157,12 +152,6 @@ public class Userservice {
             GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
             UsernamePasswordAuthenticationToken authToken =new UsernamePasswordAuthenticationToken(user.getUsername(), null, List.of(authority));
             SecurityContextHolder.getContext().setAuthentication(authToken);
-
-
-//            UsernamePasswordAuthenticationToken authToken =
-//                    new UsernamePasswordAuthenticationToken(user.getUsername(), null,
-//                            Collections.singletonList(new SimpleGrantedAuthority("USER")));//将用户信息写入session
-//            SecurityContextHolder.getContext().setAuthentication(authToken);
             return ResponseEntity.ok(user);
         }
 

@@ -157,7 +157,7 @@ public class Findservice {
                 }
             } else {
                 // 10. 未抢到锁（其他线程正在查），等待一会后重试缓存
-                Thread.sleep(100);
+                Thread.sleep(1000);
                 cachedData = redisTemplate.opsForValue().get(key);
                 if (cachedData != null) {
                     return (List<Schema>) cachedData;

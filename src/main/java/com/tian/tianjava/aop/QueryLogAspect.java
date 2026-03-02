@@ -9,11 +9,11 @@ import java.util.*;
 import com.tian.tianjava.entity.PageBean;
 import com.tian.tianjava.mapper.QueryLogMapper;
 import com.tian.tianjava.mapper.Usermapper;
-//import com.tian.tianjava.configuration.RabbitMQConfig;
+import com.tian.tianjava.configuration.RabbitMQConfig;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
-//import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -36,8 +36,8 @@ public class QueryLogAspect {
     private Usermapper usermapper;  // 假设你有 LogMapper 来执行插入日志的操作
 
 
-//    @Autowired
-//    private RabbitTemplate rabbitTemplate;
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
 
 
@@ -56,17 +56,12 @@ public class QueryLogAspect {
             System.out.println("查询未成功，跳过日志记录。");
             return;
         }
-
         // 获取方法参数
         Object[] args = joinPoint.getArgs();
-
-
         // ✅ 手动获取最新的 SecurityContext
         SecurityContextHolder.setStrategyName(SecurityContextHolder.MODE_INHERITABLETHREADLOCAL);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
         System.out.println("AOP 重新获取的 SecurityContext 认证信息：" + authentication);
-
         String username = "匿名用户";
         Integer userId = null;
         if (authentication != null && authentication.isAuthenticated() && !(authentication instanceof AnonymousAuthenticationToken)) {
@@ -87,11 +82,8 @@ public class QueryLogAspect {
         log.setCreatedAt(LocalDateTime.now());
         System.out.println("log:" + log);
 
-//        QueryLogMessage message = new QueryLogMessage(username, log);
-//        rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY, message);
-
-
-
+        QueryLogMessage message = new QueryLogMessage(username, log);
+        rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_NAME, RabbitMQConfig.ROUTING_KEY, message);
         System.out.println("已异步发送日志消息到MQ: userId=" + userId + ", 内容=" + sqlQuery);
     }
 
